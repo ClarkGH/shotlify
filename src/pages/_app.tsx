@@ -1,8 +1,6 @@
 import { type AppType } from "next/app";
 import { Atkinson_Hyperlegible, Spectral } from "next/font/google";
 
-import { api } from "../utils/api";
-
 import "../styles/globals.css";
 
 /* next/font downloads these at build time and serves them from our own
@@ -29,4 +27,4 @@ const MyApp: AppType = ({ Component, pageProps }) => {
   );
 };
 
-export default api.withTRPC(MyApp);
+export default MyApp;
