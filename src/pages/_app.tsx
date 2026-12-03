@@ -1,3 +1,6 @@
+// First: must run before any zod schema is built (see the file).
+import "../zodSetup.mjs";
+
 import { type AppType } from "next/app";
 import { Atkinson_Hyperlegible, Spectral } from "next/font/google";
 

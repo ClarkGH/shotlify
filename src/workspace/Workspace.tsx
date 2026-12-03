@@ -1,8 +1,24 @@
+import { useEffect, useRef } from "react";
+
+import { env } from "../env/client.mjs";
+import { videoUrl } from "../render/api";
+import { createRenderClient } from "../render/client";
+import { announcement } from "../render/copy";
+import { useRender } from "../render/useRender";
+import { useAnnounce } from "./announce";
 import CreateBar from "./CreateBar";
 import FrameStrip from "./FrameStrip";
+import SlideshowResult from "./SlideshowResult";
 import { useWorkspace } from "./useWorkspace";
 import VideoList from "./VideoList";
 import Viewer from "./Viewer";
+
+export type WorkspaceProps = {
+  /* The render API's origin; unset = rendering off. Defaults to the
+   * validated env value. Specs pass their own. */
+  renderApiOrigin?: string;
+  makeRenderClient?: typeof createRenderClient;
+};
 
 export const TAGLINE =
   "Welcome to Shotlify. Capture frames from your videos " +
@@ -13,9 +29,33 @@ export const TAGLINE =
  * the create bar at the bottom. Layout only; state lives in useWorkspace.
  * Lives here, not in src/pages/, because every file under pages/ becomes
  * a route (a spec there would ship as a page). Must be inside
- * AnnounceProvider. */
-const Workspace = (): JSX.Element => {
+ * AnnounceProvider.
+ *
+ * The render flow (slice 5): the bar creates, the finished slideshow
+ * shows above the bar, and each change is announced once. */
+const Workspace = ({
+  renderApiOrigin = env.NEXT_PUBLIC_RENDER_API_URL,
+  makeRenderClient = createRenderClient,
+}: WorkspaceProps): JSX.Element => {
   const workspace = useWorkspace();
+  const render = useRender(renderApiOrigin, makeRenderClient);
+  const { announce } = useAnnounce();
+  const barRef = useRef<HTMLElement>(null);
+
+  // Spoken once each time it changes (render/copy.ts says what's spoken).
+  const spoken = announcement(render.state);
+  useEffect(() => {
+    if (spoken) announce(spoken);
+  }, [spoken, announce]);
+
+  const done = render.state.kind === "done" ? render.state : null;
+
+  const editFrames = () => {
+    render.edit();
+    // The result (and the button that was pressed) is about to go: put
+    // focus on Create, which stays.
+    barRef.current?.querySelector("button")?.focus();
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -57,13 +97,27 @@ const Workspace = (): JSX.Element => {
             onRemove={workspace.removeFrame}
             onAddPhotos={workspace.addPhotos}
           />
+
+          {done && renderApiOrigin && (
+            <SlideshowResult
+              src={videoUrl(renderApiOrigin, done.id)}
+              downloadHref={videoUrl(renderApiOrigin, done.id,
+                { download: true })}
+              onDownload={render.downloaded}
+              onEdit={editFrames}
+            />
+          )}
         </main>
       </div>
 
-      {/* No-op until slice 5 connects the render API. */}
       <CreateBar
         frameCount={workspace.frames.length}
-        onCreate={() => undefined}
+        render={render.state}
+        available={render.available}
+        onCreate={() =>
+          render.create(workspace.frames.map((frame) => frame.blob))}
+        onRetry={render.retry}
+        sectionRef={barRef}
       />
     </div>
   );

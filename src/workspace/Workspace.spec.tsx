@@ -6,19 +6,54 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  type createRenderClient,
+  type RenderState,
+} from "../render/client";
+import { RENDER_COPY } from "../render/copy";
 import { stubImagePipeline } from "../test/imagePipeline";
 import { stubObjectUrls } from "../test/objectUrls";
 import { AnnounceProvider, REANNOUNCE_DELAY_MS } from "./announce";
-import Workspace, { TAGLINE } from "./Workspace";
+import Workspace, { TAGLINE, type WorkspaceProps } from "./Workspace";
+
+const ORIGIN = "http://localhost:4000";
+const JOB = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
+
+/* A render client the spec drives: it records what the page asked for,
+ * and `to(state)` plays the client's side. */
+const fakeRenderClient = () => {
+  let onChange: (state: RenderState) => void = () => undefined;
+  const client = {
+    state: { kind: "idle" } as RenderState,
+    start: vi.fn(() => true),
+    resume: vi.fn(() => false),
+    retry: vi.fn(() => true),
+    reset: vi.fn(),
+    forget: vi.fn(),
+    dispose: vi.fn(),
+  };
+  const make = vi.fn<typeof createRenderClient>((options) => {
+    onChange = options.onChange;
+    return client;
+  });
+  const to = (state: RenderState) => act(() => onChange(state));
+  return { client, make, to };
+};
 
 /* The whole page, wired: real reducer, real FileReader (jsdom), real
- * components. Only the browser's file dialog is skipped. */
-const renderPage = () =>
+ * components. Only the browser's file dialog and the render API are
+ * skipped. */
+const renderPage = (
+  props: WorkspaceProps = {
+    renderApiOrigin: ORIGIN,
+    makeRenderClient: fakeRenderClient().make,
+  },
+) =>
   render(
     <AnnounceProvider>
-      <Workspace />
+      <Workspace {...props} />
     </AnnounceProvider>,
   );
 
@@ -268,4 +303,143 @@ describe("Workspace page", () => {
         .getAttribute("src"),
     ).toBe("blob:test/2");
   });
+});
+
+describe("Workspace render flow", () => {
+  let urls: ReturnType<typeof stubObjectUrls>;
+
+  beforeEach(() => {
+    urls = stubObjectUrls();
+    stubImagePipeline();
+  });
+
+  afterEach(() => {
+    urls.restore();
+  });
+
+  /* A page with two frames and a fake render client. */
+  const withFrames = async () => {
+    const fake = fakeRenderClient();
+    const page = renderPage({ renderApiOrigin: ORIGIN,
+      makeRenderClient: fake.make });
+    pick("Add photos", [photo("a.png"), photo("b.png")]);
+    await waitFor(() => {
+      expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    });
+    return { ...fake, page };
+  };
+
+  it("blocks Create with a reason when no render API is set", () => {
+    renderPage({});
+
+    expect(createButton().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("makes one client for the API, resumes, and disposes on unmount",
+    async () => {
+      const { make, client, page } = await withFrames();
+
+      expect(make).toHaveBeenCalledTimes(1);
+      expect(make.mock.calls[0]?.[0].origin).toBe(ORIGIN);
+      expect(client.resume).toHaveBeenCalled();
+      page.unmount();
+      expect(client.dispose).toHaveBeenCalled();
+    });
+
+  it("sends the frames' blobs, in strip order, on Create", async () => {
+    const { client } = await withFrames();
+
+    fireEvent.click(createButton());
+
+    expect(client.start).toHaveBeenCalledTimes(1);
+    const sent = (client.start.mock.calls[0] as unknown as
+      [readonly Blob[]])[0];
+    expect(sent).toHaveLength(2);
+    expect(sent.every((blob) => blob instanceof Blob)).toBe(true);
+  });
+
+  it("shows upload progress, blocks Create, and announces the stage once",
+    async () => {
+      const { to } = await withFrames();
+
+      to({ kind: "uploading", progress: 0.42 });
+
+      const bar = screen.getByRole("progressbar", { name: "Upload progress" });
+      expect(bar.getAttribute("value")).toBe("42");
+      expect(createButton().getAttribute("aria-disabled")).toBe("true");
+      expect(await spoken()).toBe("Uploading frames");
+    });
+
+  it("shows the finished slideshow with play and download addresses",
+    async () => {
+      const { to, client } = await withFrames();
+
+      to({ kind: "done", id: JOB, expiresAt: null });
+
+      const result = screen.getByRole("region", { name: "Your slideshow" });
+      expect(result.querySelector("video")?.getAttribute("src"))
+        .toBe(`${ORIGIN}/jobs/${JOB}/video`);
+      const download = screen.getByRole("link", {
+        name: "Download slideshow",
+      });
+      expect(download.getAttribute("href"))
+        .toBe(`${ORIGIN}/jobs/${JOB}/video?download=1`);
+      expect(await spoken()).toBe("Your slideshow is ready");
+
+      download.addEventListener("click", (event) => event.preventDefault());
+      fireEvent.click(download);
+      expect(client.forget).toHaveBeenCalledTimes(1);
+    });
+
+  it("Edit frames resets and puts focus back on Create", async () => {
+    const { to, client } = await withFrames();
+    to({ kind: "done", id: JOB, expiresAt: null });
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit frames" }));
+    to({ kind: "idle" });
+
+    expect(client.reset).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(createButton());
+    expect(screen.queryByRole("region", { name: "Your slideshow" }))
+      .toBeNull();
+  });
+
+  it("turns Create into Try again when the API can't be reached",
+    async () => {
+      const { to, client } = await withFrames();
+      createButton().focus();
+
+      to({ kind: "unreachable", id: JOB });
+
+      const retry = screen.getByRole("button", { name: RENDER_COPY.retry });
+      // Same element, so focus didn't move.
+      expect(document.activeElement).toBe(retry);
+      fireEvent.click(retry);
+      expect(client.retry).toHaveBeenCalledTimes(1);
+      expect(client.start).not.toHaveBeenCalled();
+    });
+
+  it("speaks what to do when a full queue's retry is used up", async () => {
+    const { to } = await withFrames();
+
+    to({ kind: "rejected", error: "queue_full", retrying: true });
+    expect(await spoken()).toMatch(/^Lots of slideshows in line\. Trying/);
+    to({ kind: "uploading", progress: 0 });
+    to({ kind: "rejected", error: "queue_full", retrying: false });
+
+    expect(await spoken()).toMatch(/Try again in a little while\.$/);
+  });
+
+  it.each([
+    [{ kind: "failed", id: JOB, error: "render_failed" }],
+    [{ kind: "lost", id: JOB }],
+    [{ kind: "rejected", error: "queue_full", retrying: false }],
+  ] as RenderState[][])("lets the user create again after %o",
+    async (state) => {
+      const { to } = await withFrames();
+
+      to(state);
+
+      expect(createButton().getAttribute("aria-disabled")).toBeNull();
+    });
 });

@@ -1,5 +1,10 @@
 // @ts-check
+// First: must run before any zod schema is built (see the file).
+import "../zodSetup.mjs";
+
 import { z } from "zod";
+
+import { isOrigin } from "./origin.mjs";
 
 /**
  * Specify your server-side environment variables schema here.
@@ -24,7 +29,16 @@ export const serverEnv = {
  * To expose them to the client, prefix them with `NEXT_PUBLIC_`.
  */
 export const clientSchema = z.object({
-  // NEXT_PUBLIC_CLIENTVAR: z.string(),
+  /* The render API's origin, trimmed. Unset, empty or blank all come out
+   * as undefined (rendering off), so readers check one thing, never "". */
+  NEXT_PUBLIC_RENDER_API_URL: z
+    .string()
+    .trim()
+    .optional()
+    .refine((value) => !value || isOrigin(value), {
+      message: "must be one origin like https://example.com",
+    })
+    .transform((value) => value || undefined),
 });
 
 /**
@@ -34,5 +48,5 @@ export const clientSchema = z.object({
  * @type {{ [k in keyof z.input<typeof clientSchema>]: string | undefined }}
  */
 export const clientEnv = {
-  // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,
+  NEXT_PUBLIC_RENDER_API_URL: process.env.NEXT_PUBLIC_RENDER_API_URL,
 };
