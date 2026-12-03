@@ -5,18 +5,24 @@ Half-way running on https://slideshow-sigma.vercel.app/. Slideshow creation will
 
 1. Upload a single or multiple videos.
 2. Take screenshots, or upload your own images. 
-3. Get a slideshow back from the images/screenshots. You'll need `node_images_to_slideshow` or a similar service hooked into this one or the slideshow compilation won't start/complete.
+3. Get a slideshow back from the images/screenshots. You'll need `node_images_to_slideshow` or a similar service hooked into this one, or the Create slideshow button stays off.
 
 ## To Run
 
 - Clone the repository.
+- Clone and start [node_images_to_slideshow](https://github.com/ClarkGH/node_images_to_slideshow) (`pnpm install && pnpm start`, port 4000).
+- Add `NEXT_PUBLIC_RENDER_API_URL="http://localhost:4000"` to a `.env.local` file (see `.env.example`).
 - Run `$ pnpm install && pnpm dev`
 - Visit http://localhost:3000
 - Have fun
 
+## Docs
+
+How the page talks to the render API, and what the Content Security Policy allows: [docs/INDEX.md](docs/INDEX.md).
+
 ## Stack
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+This started as a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`. The tRPC parts are gone now: the browser talks to the render API directly.
 
 Main libs:
 - [Next.js](https://nextjs.org)

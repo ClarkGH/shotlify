@@ -18,7 +18,17 @@ const runChecks = async (url) => {
   const failures = [];
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext();
+    // A violation the page catches itself never reaches the console.
+    await context.addInitScript(() => {
+      const w = /** @type {any} */ (window);
+      w.__violations = [];
+      document.addEventListener("securitypolicyviolation", (e) => {
+        w.__violations.push(`${e.violatedDirective} ${e.blockedURI} ` +
+          `in ${e.sourceFile}`);
+      });
+    });
+    const page = await context.newPage();
     /** @type {string[]} */
     const errors = [];
     page.on("console", (m) => {
@@ -43,6 +53,14 @@ const runChecks = async (url) => {
 
     if (errors.length) {
       failures.push(`console errors on load:\n  ${errors.join("\n  ")}`);
+    }
+
+    // Before the injected-script check, which causes one on purpose.
+    const violations = /** @type {string[]} */ (await page.evaluate(
+      () => /** @type {any} */ (window).__violations,
+    ));
+    if (violations.length) {
+      failures.push(`CSP violations on load:\n  ${violations.join("\n  ")}`);
     }
 
     // The CSP must actually be enforced, not just sent.

@@ -1,3 +1,6 @@
+// Must stay the first import.
+import "../zodSetup.mjs";
+
 import { type AppType } from "next/app";
 import { Atkinson_Hyperlegible, Spectral } from "next/font/google";
 

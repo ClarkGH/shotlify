@@ -1,28 +1,15 @@
 // @ts-check
+import { contentSecurityPolicy } from "./src/csp.mjs";
+
 /**
  * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation.
  * This is especially useful for Docker builds.
  */
 !process.env.SKIP_ENV_VALIDATION && (await import("./src/env/server.mjs"));
 
-/* Content Security Policy. Production only: dev's hot reload needs eval.
- * Builds use webpack (see package.json) because its pages-router output has
- * no inline scripts, so 'self' works without nonces and pages stay static.
- * Frames and uploads are data: URLs, so img and media allow data: and blob:.
- * Slice 5 adds the render API origin to connect-src and media-src. */
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+const csp = contentSecurityPolicy(
+  process.env.NEXT_PUBLIC_RENDER_API_URL?.trim(),
+);
 
 /** @type {import("next").NextConfig} */
 const config = {
@@ -32,7 +19,7 @@ const config = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          { key: "Content-Security-Policy", value: csp },
         ],
       },
     ];
