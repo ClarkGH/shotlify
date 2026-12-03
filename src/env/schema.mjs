@@ -1,5 +1,5 @@
 // @ts-check
-// First: must run before any zod schema is built (see the file).
+// Must stay the first import.
 import "../zodSetup.mjs";
 
 import { z } from "zod";
@@ -29,8 +29,7 @@ export const serverEnv = {
  * To expose them to the client, prefix them with `NEXT_PUBLIC_`.
  */
 export const clientSchema = z.object({
-  /* The render API's origin, trimmed. Unset, empty or blank all come out
-   * as undefined (rendering off), so readers check one thing, never "". */
+  // Blank comes out as undefined, never "".
   NEXT_PUBLIC_RENDER_API_URL: z
     .string()
     .trim()

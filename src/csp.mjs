@@ -1,19 +1,13 @@
 // @ts-check
-/* Content Security Policy, sent by next.config.mjs in production only:
- * dev's hot reload needs eval. Builds use webpack (see package.json)
- * because its pages-router output has no inline scripts, so 'self' works
- * without nonces and pages stay static. Frames and uploads are data: and
- * blob: URLs, so img and media allow both. The render API's origin, when
- * set, is the only other place the page may fetch from or play video from. */
+/* What each part allows, and why: docs/csp.md. */
 import { isOrigin } from "./env/origin.mjs";
 
 /**
- * @param {string | undefined} renderApiOrigin unset or "" = rendering off
- * @returns {string} the header value
+ * @param {string | undefined} renderApiOrigin
+ * @returns {string}
  */
 export const contentSecurityPolicy = (renderApiOrigin) => {
-  /* Checked again here: SKIP_ENV_VALIDATION skips the env schema, and a raw
-   * value would otherwise be written straight into the header. */
+  // Checked again: SKIP_ENV_VALIDATION would let a raw value into the header.
   if (renderApiOrigin && !isOrigin(renderApiOrigin)) {
     throw new Error(
       `NEXT_PUBLIC_RENDER_API_URL must be one origin like ` +

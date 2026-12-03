@@ -21,8 +21,6 @@ import Workspace, { TAGLINE, type WorkspaceProps } from "./Workspace";
 const ORIGIN = "http://localhost:4000";
 const JOB = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
 
-/* A render client the spec drives: it records what the page asked for,
- * and `to(state)` plays the client's side. */
 const fakeRenderClient = () => {
   let onChange: (state: RenderState) => void = () => undefined;
   const client = {
@@ -317,7 +315,6 @@ describe("Workspace render flow", () => {
     urls.restore();
   });
 
-  /* A page with two frames and a fake render client. */
   const withFrames = async () => {
     const fake = fakeRenderClient();
     const page = renderPage({ renderApiOrigin: ORIGIN,
@@ -412,7 +409,6 @@ describe("Workspace render flow", () => {
       to({ kind: "unreachable", id: JOB });
 
       const retry = screen.getByRole("button", { name: RENDER_COPY.retry });
-      // Same element, so focus didn't move.
       expect(document.activeElement).toBe(retry);
       fireEvent.click(retry);
       expect(client.retry).toHaveBeenCalledTimes(1);

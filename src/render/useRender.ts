@@ -7,12 +7,11 @@ import {
 } from "./client";
 import { browserStorage } from "./session";
 
-/* Upload progress as a whole percent, or null when unknown. */
 export const percent = (progress: number | null): number | null =>
   progress === null ? null : Math.round(progress * 100);
 
-/* Progress events arrive many times a second. A new state that only moves
- * the upload by less than a whole percent isn't worth a re-render. */
+/* Progress events arrive many times a second; skip re-renders that don't
+ * change the whole percent. */
 export const sameView = (before: RenderState, after: RenderState): boolean =>
   before.kind === "uploading" &&
   after.kind === "uploading" &&
@@ -20,20 +19,14 @@ export const sameView = (before: RenderState, after: RenderState): boolean =>
 
 export type RenderControls = {
   state: RenderState;
-  /* false when no render API is set: rendering is off */
   available: boolean;
   create: (frames: readonly Blob[]) => void;
   retry: () => void;
-  /* Leaves the finished (or failed) slideshow and goes back to editing. */
   edit: () => void;
-  /* The user started the download: the API deletes the job once it
-   * completes, so stop remembering it for a reload. */
   downloaded: () => void;
 };
 
-/* The render client as React state. One client per origin; it resumes a
- * job saved by an earlier load of the page, and stops when the page
- * unmounts. Created inside the effect, so React's development
+/* The client is made inside the effect, so React's development
  * double-mount disposes the first one instead of leaving two polling. */
 export const useRender = (
   origin: string | undefined,

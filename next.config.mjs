@@ -7,7 +7,6 @@ import { contentSecurityPolicy } from "./src/csp.mjs";
  */
 !process.env.SKIP_ENV_VALIDATION && (await import("./src/env/server.mjs"));
 
-/* Production only; what it allows and why is in src/csp.mjs. */
 const csp = contentSecurityPolicy(
   process.env.NEXT_PUBLIC_RENDER_API_URL?.trim(),
 );

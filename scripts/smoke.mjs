@@ -19,9 +19,7 @@ const runChecks = async (url) => {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext();
-    // A violation the page catches itself (a library probing for eval in
-    // a try/catch) logs no console error, but the browser still reports
-    // it. Record every one from the first script on.
+    // A violation the page catches itself never reaches the console.
     await context.addInitScript(() => {
       const w = /** @type {any} */ (window);
       w.__violations = [];
@@ -57,8 +55,7 @@ const runChecks = async (url) => {
       failures.push(`console errors on load:\n  ${errors.join("\n  ")}`);
     }
 
-    // Read before the injected-script check below, which causes one on
-    // purpose.
+    // Before the injected-script check, which causes one on purpose.
     const violations = /** @type {string[]} */ (await page.evaluate(
       () => /** @type {any} */ (window).__violations,
     ));

@@ -5,29 +5,16 @@ import { type RenderState } from "../render/client";
 import { RENDER_COPY, renderMessage } from "../render/copy";
 import { percent } from "../render/useRender";
 
-/* The "Create slideshow" bar: the status line, the upload's progress bar,
- * and one button. The status line shows the privacy line ("Nothing is
- * stored. Download your slideshow or it's gone.") until a render starts,
- * then what the render is doing (render/copy.ts). It isn't a live region:
- * the page announces each stage once (Workspace), and the percentage
- * lives on the <progress> only, so a screen reader isn't read every tick
- * (WCAG review P6).
- *
- * One button, always: "Create slideshow", or "Try again" when the API
- * can't be reached. It's the same element either way, so focus stays on
- * it as the render moves along. Blocked (never removed) while there are
- * no frames, while a slideshow is on its way, or when rendering is off.
- *
- * Static, not fixed to the viewport: a fixed bar can cover whatever has
- * keyboard focus (WCAG 2.4.11), which is what the prototype ran into. */
+/* Not a live region: the page announces each stage once, and the percent
+ * lives on the <progress> only (WCAG review P6). One button, blocked but
+ * never removed, so focus stays on it. Static, not fixed: a fixed bar can
+ * cover the focused control (WCAG 2.4.11). */
 export type CreateBarProps = {
   frameCount: number;
   render: RenderState;
-  /* false when no render API is set */
   available: boolean;
   onCreate: () => void;
   onRetry: () => void;
-  /* For the page to put focus back on the button (after "Edit frames"). */
   sectionRef?: RefObject<HTMLElement>;
 };
 
@@ -37,10 +24,7 @@ const ON_ITS_WAY: ReadonlySet<RenderState["kind"]> = new Set([
   "rendering",
 ]);
 
-/* Why the button is blocked, or undefined when it isn't. A slideshow on
- * its way comes first (it's what's happening); then missing frames, the
- * one reason the user can fix; then rendering being off (no API set: a
- * setup problem, not the live site's off switch). */
+/* Missing frames before "off": it's the reason the user can fix. */
 const blockedReason = (
   frameCount: number,
   render: RenderState,

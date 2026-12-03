@@ -1,6 +1,4 @@
-/* contract.ts and contract.schema.json are copies from the render API
- * (node_images_to_slideshow/src/). Never edit them here: change them
- * there, run its `pnpm contract`, and copy both files over. */
+/* Copies from the render API: never edit them here. */
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -30,8 +28,6 @@ describe("the copied contract", () => {
   });
 });
 
-/* Shotlify names the upload's form fields with these, and the API reads
- * the order back from them, so the two have to agree. */
 describe("frame fields", () => {
   it("names frames with three digits, from 000", () => {
     expect([0, 1, 29].map(frameField)).toEqual([

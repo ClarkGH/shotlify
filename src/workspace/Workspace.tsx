@@ -14,8 +14,6 @@ import VideoList from "./VideoList";
 import Viewer from "./Viewer";
 
 export type WorkspaceProps = {
-  /* The render API's origin; unset = rendering off. Defaults to the
-   * validated env value. Specs pass their own. */
   renderApiOrigin?: string;
   makeRenderClient?: typeof createRenderClient;
 };
@@ -29,10 +27,7 @@ export const TAGLINE =
  * the create bar at the bottom. Layout only; state lives in useWorkspace.
  * Lives here, not in src/pages/, because every file under pages/ becomes
  * a route (a spec there would ship as a page). Must be inside
- * AnnounceProvider.
- *
- * The render flow (slice 5): the bar creates, the finished slideshow
- * shows above the bar, and each change is announced once. */
+ * AnnounceProvider. */
 const Workspace = ({
   renderApiOrigin = env.NEXT_PUBLIC_RENDER_API_URL,
   makeRenderClient = createRenderClient,
@@ -42,7 +37,6 @@ const Workspace = ({
   const { announce } = useAnnounce();
   const barRef = useRef<HTMLElement>(null);
 
-  // Spoken once each time it changes (render/copy.ts says what's spoken).
   const spoken = announcement(render.state);
   useEffect(() => {
     if (spoken) announce(spoken);
@@ -52,8 +46,7 @@ const Workspace = ({
 
   const editFrames = () => {
     render.edit();
-    // The result (and the button that was pressed) is about to go: put
-    // focus on Create, which stays.
+    // The pressed button is about to disappear; Create stays.
     barRef.current?.querySelector("button")?.focus();
   };
 

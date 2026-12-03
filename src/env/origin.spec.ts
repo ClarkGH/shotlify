@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isOrigin } from "./origin.mjs";
 
-/* The same cases as the render API's src/config.spec.ts: the two repos
- * share this rule, so keep the lists the same. */
+/* Same cases as the render API's config.spec.ts: keep them in sync. */
 describe("isOrigin", () => {
   it.each([
     "http://localhost:4000",

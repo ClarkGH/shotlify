@@ -12,8 +12,6 @@ import { percent, sameView, useRender } from "./useRender";
 
 const ORIGIN = "http://localhost:4000";
 
-/* Every client the hook makes, each with spies and a way to play its
- * onChange. */
 const factory = () => {
   const made: { client: RenderClient; to: (s: RenderState) => void }[] = [];
   const make = vi.fn<typeof createRenderClient>((options) => {
@@ -56,7 +54,6 @@ describe("useRender", () => {
 
     expect(result.current.available).toBe(false);
     expect(make).not.toHaveBeenCalled();
-    // Calls do nothing instead of throwing.
     expect(() => result.current.create([new Blob(["a"])])).not.toThrow();
   });
 

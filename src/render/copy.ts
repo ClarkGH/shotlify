@@ -1,15 +1,9 @@
-/* TODO(Clark): placeholder copy for slice 5e. Every word the render flow
- * shows or announces lives in this file, so it's one place to rewrite in
- * your voice before committing. Rules it already follows: no limits or
- * numbers (public files), error copy stays generic (decided 2026-11-28),
- * "Create", not "Make" (slice 3 copy, item 7). */
+/* Every word the render flow shows or speaks. Clark's copy: no numbers,
+ * errors stay generic (copy.spec.ts checks both). */
 import { type RenderState } from "./client";
 
 export const RENDER_COPY = {
-  /* Create's blocked reason when no render API is set. This is your paused
-   * copy (slice 8, verbatim), reused here: confirm it fits, or replace. */
   renderingOff: "Uh-oh, looks like the service is currently turned off",
-  /* Create's blocked reason while a slideshow is on its way. */
   busy: "Your slideshow is on its way",
   uploadProgress: "Upload progress",
   retry: "Try again later",
@@ -18,13 +12,11 @@ export const RENDER_COPY = {
   edit: "Edit frames",
 } as const;
 
-/* The status line. See `announcement` for what's spoken. */
 export type RenderMessage = { title: string; detail: string };
 
 const STILL_HERE = "Your frames are still here.";
 
-/* What the bar says for each state. null = nothing to report (idle), so
- * the bar shows the privacy line instead. */
+/* null while idle: the bar shows the privacy line. */
 export const renderMessage = (state: RenderState): RenderMessage | null => {
   switch (state.kind) {
     case "idle":
@@ -80,7 +72,6 @@ export const renderMessage = (state: RenderState): RenderMessage | null => {
   }
 };
 
-/* States where the render stopped and the user decides what's next. */
 const STOPPED: ReadonlySet<RenderState["kind"]> = new Set([
   "failed",
   "lost",
@@ -88,11 +79,8 @@ const STOPPED: ReadonlySet<RenderState["kind"]> = new Set([
   "rejected",
 ]);
 
-/* What the page's live region says for a state, or null for nothing.
- * While things move along, the title is enough ("Uploading frames").
- * When the render stopped, the detail is the part that says what to do,
- * and it can change under the same title (queue_full: "trying again
- * shortly" → "try again in a little while"), so it's spoken too. */
+/* Once stopped, the detail says what to do, and it can change under the
+ * same title (queue_full), so it's spoken too. */
 export const announcement = (state: RenderState): string | null => {
   const message = renderMessage(state);
   if (!message) return null;

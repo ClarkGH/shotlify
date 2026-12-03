@@ -27,8 +27,6 @@ const job = (
   job: { id: ID, status, error: null, expiresAt: null, ...extra },
 });
 
-/* A client wired to fakes: the spec decides when the upload finishes and
- * what each status check answers. */
 const setup = (saved: Record<string, string> = {}) => {
   const items = new Map(Object.entries(saved));
   const storage: JobStorage = {
@@ -82,7 +80,6 @@ const setup = (saved: Record<string, string> = {}) => {
   };
 };
 
-/* Lets a scheduled status check run and its answer land. */
 const after = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 beforeEach(() => {
@@ -355,12 +352,10 @@ describe("status checks that fail", () => {
         expect(t.fetchStatus).toHaveBeenCalledTimes(i + 2);
       }
 
-      // 60s after the first error: no more checks, and the user is told.
       expect(waits.reduce((sum, wait) => sum + wait)).toBe(GIVE_UP_MS);
       expect(t.client.state).toEqual({ kind: "unreachable", id: ID });
       await after(GIVE_UP_MS);
       expect(t.fetchStatus).toHaveBeenCalledTimes(6);
-      // The job may be fine, so it isn't forgotten.
       expect(t.items.get(JOB_KEY)).toBe(ID);
     });
 

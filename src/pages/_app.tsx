@@ -1,4 +1,4 @@
-// First: must run before any zod schema is built (see the file).
+// Must stay the first import.
 import "../zodSetup.mjs";
 
 import { type AppType } from "next/app";

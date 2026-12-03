@@ -18,7 +18,6 @@ type XhrEvent = ProgressEvent<XMLHttpRequestEventTarget>;
 const progressEvent = (fields: Partial<ProgressEvent>) =>
   fields as unknown as XhrEvent;
 
-/* Records what the upload did and lets a spec play the network's part. */
 class FakeXhr implements XhrLike {
   method = "";
   url = "";
@@ -232,7 +231,6 @@ describe("fetchJobStatus", () => {
     await expect(
       status(respond(404, "<html>Not Found</html>")),
     ).resolves.toEqual({ kind: "error" });
-    // Some proxies answer 404 in JSON too; only the API's code counts.
     await expect(
       status(respond(404, { message: "Not Found" })),
     ).resolves.toEqual({ kind: "error" });
@@ -259,7 +257,6 @@ describe("fetchJobStatus", () => {
 
   it("calls a request that never answers an error, not aborted",
     async () => {
-      // Hangs until its signal fires, like a real stuck request.
       const hang = vi.fn<typeof fetch>(
         (_url, init) =>
           new Promise((_resolve, reject) => {
@@ -287,8 +284,6 @@ describe("fetchJobStatus", () => {
   });
 });
 
-/* Runs `check` as if the browser had no AbortSignal.any, then puts the
- * real one back. */
 const withoutAbortSignalAny = async (check: () => Promise<void>) => {
   const real = Object.getOwnPropertyDescriptor(AbortSignal, "any");
   Object.defineProperty(AbortSignal, "any", {
@@ -327,7 +322,6 @@ describe("withTimeout", () => {
       const caller = new AbortController();
 
       expect(withTimeout(caller.signal, 20)).toBe(caller.signal);
-      // Status checks still work there, just without the timeout.
       const job = { id: ID, status: "done", error: null, expiresAt: 9 };
       await expect(status(respond(200, job), caller.signal)).resolves
         .toEqual({ kind: "ok", job });
