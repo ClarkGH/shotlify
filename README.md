@@ -36,12 +36,21 @@ This was originally to get my hands dirtier with services work and to not pigeon
 
 Demo of it working end to end locally:
 
-![Screen recording: a video is added, frames are captured and photos added, Create slideshow uploads them, and the finished slideshow plays](docs/media/shotlify-demo.gif)
-
 ![Empty workspace with Add video and Add photos buttons](docs/media/shotlify-1-empty.png)
+
+*1. The empty workspace. Add a video to start, or add your own photos.*
+
 ![A video loaded with five frames in the slideshow order strip](docs/media/shotlify-2-frames.png)
+
+*2. A video is loaded and three moments are captured from it, with two photos added after them. The strip shows the order they'll play in; drag them or use the arrows to reorder.*
+
 ![The Create slideshow bar showing Uploading frames](docs/media/shotlify-3-busy.png)
+
+*3. Create slideshow sends the frames to the render service. The bar at the bottom shows the upload's progress, then waits while the video is made.*
+
 ![The finished slideshow playing, with Download slideshow and Edit frames buttons](docs/media/shotlify-4-done.png)
+
+*4. The finished slideshow plays on the page, crossfading from frame to frame. Download it to keep it, or go back and edit the frames.*
 
 ## Licensing and Legalese
 ffMPEG falls under under the public GPL 2.0 license. 
