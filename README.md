@@ -1,9 +1,14 @@
 # Shotlify
-Convert screenshots snapped from a video into a video slideshow with music and transitions. Useful for wedding videos, without having to pay AI or a human to manually make one for you.
+Convert screenshots snapped from a video into a video slideshow with transitions. Useful for wedding videos, without having to pay AI or a human to manually make one for you.
 
 Half-way running on https://slideshow-sigma.vercel.app/. Slideshow creation will only work locally if you link to node_images_to_slideshow, or your own equivalent service.
 
 Demo of it working end to end locally: [shotlify-demo.mp4](docs/media/shotlify-demo.mp4)
+
+![Empty workspace with Add video and Add photos buttons](docs/media/shotlify-1-empty.png)
+![A video loaded with five frames in the slideshow order strip](docs/media/shotlify-2-frames.png)
+![The Create slideshow bar showing Uploading frames](docs/media/shotlify-3-busy.png)
+![The finished slideshow playing, with Download slideshow and Edit frames buttons](docs/media/shotlify-4-done.png)
 
 1. Upload a single or multiple videos.
 2. Take screenshots, or upload your own images. 
