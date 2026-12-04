@@ -1,4 +1,9 @@
-import { useId, type ButtonHTMLAttributes, type MouseEvent } from "react";
+import {
+  useId,
+  type ButtonHTMLAttributes,
+  type JSX,
+  type MouseEvent,
+} from "react";
 
 import styles from "./Button.module.css";
 

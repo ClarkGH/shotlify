@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type JSX } from "react";
 
 import { env } from "../env/client.mjs";
 import { videoUrl } from "../render/api";

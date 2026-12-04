@@ -14,8 +14,8 @@ import { neighborAfterRemove } from "./model";
  * row (default: the first); frames aim at their own remove button so
  * Enter, Enter keeps removing. */
 type Options = {
-  listRef: RefObject<HTMLElement>;
-  fallbackRef: RefObject<HTMLElement>;
+  listRef: RefObject<HTMLElement | null>;
+  fallbackRef: RefObject<HTMLElement | null>;
   attribute: `data-${string}`;
   selector?: string;
 };

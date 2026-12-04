@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type JSX } from "react";
 
 import Button from "../common/components/Button";
 import buttonStyles from "../common/components/Button.module.css";

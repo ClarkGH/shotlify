@@ -35,9 +35,9 @@ import { type DragSource } from "./FrameTile";
  * edge the strip or page auto-scrolls (scrollSpeeds). */
 type Options = {
   frames: readonly { id: string }[];
-  listRef: RefObject<HTMLElement>;
+  listRef: RefObject<HTMLElement | null>;
   /* The area a drop counts in: the strip's dark box. */
-  zoneRef: RefObject<HTMLElement>;
+  zoneRef: RefObject<HTMLElement | null>;
   /* toIndex is moveItem's final index; only called for a real move. */
   onDrop: (id: string, toIndex: number) => void;
 };

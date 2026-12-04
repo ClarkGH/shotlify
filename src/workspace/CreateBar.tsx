@@ -1,4 +1,4 @@
-import { type RefObject } from "react";
+import { type JSX, type RefObject } from "react";
 
 import Button from "../common/components/Button";
 import { type RenderState } from "../render/client";
@@ -15,7 +15,7 @@ export type CreateBarProps = {
   available: boolean;
   onCreate: () => void;
   onRetry: () => void;
-  sectionRef?: RefObject<HTMLElement>;
+  sectionRef?: RefObject<HTMLElement | null>;
 };
 
 const ON_ITS_WAY: ReadonlySet<RenderState["kind"]> = new Set([

@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useRef, type JSX } from "react";
 
 import FilePicker from "../common/components/FilePicker";
 import { useAnnounce } from "./announce";

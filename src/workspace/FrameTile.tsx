@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode } from "react";
+import { type JSX, type PointerEvent, type ReactNode } from "react";
 
 import { frameAlt } from "./model";
 import { type Frame } from "./types";

@@ -1,5 +1,11 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent }
-  from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type JSX,
+  type KeyboardEvent,
+  type MouseEvent,
+} from "react";
 
 import Button from "../common/components/Button";
 import { frameAlt } from "./model";

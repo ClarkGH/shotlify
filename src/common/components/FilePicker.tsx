@@ -1,4 +1,4 @@
-import { type ChangeEvent } from "react";
+import { type ChangeEvent, type JSX } from "react";
 
 import { type ButtonSize, type ButtonVariant } from "./Button";
 import styles from "./Button.module.css";

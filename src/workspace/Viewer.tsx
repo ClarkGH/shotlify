@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type JSX } from "react";
 
 import Button from "../common/components/Button";
 import { useAnnounce } from "./announce";
