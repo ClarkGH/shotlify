@@ -10,7 +10,7 @@ Half-way running on https://slideshow-sigma.vercel.app/. Slideshow creation will
 ## To Run
 
 - Clone the repository.
-- Clone and start [node_images_to_slideshow](https://github.com/ClarkGH/node_images_to_slideshow) (`pnpm install && pnpm start`, port 4000).
+- Clone and start [node_images_to_slideshow](https://github.com/ClarkGH/node_images_to_slideshow) (`pnpm install && pnpm start`, port 4000). It needs ffmpeg installed, or run it with Docker (see its README).
 - Add `NEXT_PUBLIC_RENDER_API_URL="http://localhost:4000"` to a `.env.local` file (see `.env.example`).
 - Run `$ pnpm install && pnpm dev`
 - Visit http://localhost:3000
