@@ -3,6 +3,8 @@ Convert screenshots snapped from a video into a video slideshow with music and t
 
 Half-way running on https://slideshow-sigma.vercel.app/. Slideshow creation will only work locally if you link to node_images_to_slideshow, or your own equivalent service.
 
+Demo of it working end to end locally: [shotlify-demo.mp4](docs/media/shotlify-demo.mp4)
+
 1. Upload a single or multiple videos.
 2. Take screenshots, or upload your own images. 
 3. Get a slideshow back from the images/screenshots. You'll need `node_images_to_slideshow` or a similar service hooked into this one, or the Create slideshow button stays off.
