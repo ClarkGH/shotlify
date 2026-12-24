@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "dev": "next dev --webpack",
     "lint": "eslint .",
+    "previews": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/previews.mjs",
     "a11y": "node scripts/a11y.mjs",
     "smoke": "node scripts/smoke.mjs",
     "start": "next start",

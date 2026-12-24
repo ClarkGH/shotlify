@@ -35,6 +35,7 @@ Breaking one knowingly is Clark's call, never yours. Flag it instead.
 - `pnpm smoke` - builds, starts, and loads the page in headless Chromium: CSP header present and enforced, page hydrates, no console errors, and no CSP violations at all (some are caught by the page and never reach the console). `--no-build` reuses the last build
 - `pnpm a11y` - WCAG 2.2 AA audit of the production build: axe in every page state at 1280 and 320px (gallery open included), reflow, a full keyboard walk (focus ring, not covered, 44px targets, label in name), text spacing, structure, live-region announcements, blocked-button descriptions from Chromium's accessibility tree, keyboard reorder, pointer drag with the CSP enforced (mouse, touch, one-column phones, cancel, auto-scroll), and the gallery dialog (focus trap and return, inert page, keys). About a minute; run it for any UI change. `--no-build` too. Not a substitute for a real screen reader pass
 - `pnpm dev` - dev server (no CSP in dev)
+- `pnpm previews` - renders the transition previews into `public/transitions/` with the system ffmpeg: one clip and one still per transition in `contract.ts`. Rerun it when that list changes; the files are committed
 
 ## What "done" means
 

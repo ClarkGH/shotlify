@@ -151,6 +151,14 @@ const axeEveryState = async (browser, url) => {
     await page.getByLabel(`Preview ${SONG.name}`).waitFor();
     await checkAxe(page, `${width}px song picked`);
 
+    await page.getByRole("combobox", { name: "Time per photo" })
+      .selectOption("8");
+    await page.getByRole("combobox", { name: "Transition" })
+      .selectOption("circleopen");
+    await page.getByRole("button", { name: "Play preview of Circle" })
+      .waitFor();
+    await checkAxe(page, `${width}px settings changed`);
+
     await addVideo(page, BROKEN);
     await pickVideo(page, BROKEN.name);
     await page.waitForTimeout(1200);

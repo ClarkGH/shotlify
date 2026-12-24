@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 
+import { type Settings } from "../render/contract";
 import { useAnnounce } from "./announce";
 import { objectUrlFor } from "./files";
 import {
@@ -154,5 +155,7 @@ export const useWorkspace = () => {
     removeFrame: (id: string) => dispatch({ type: "frameRemoved", id }),
     selectSong: (id: string | null) => dispatch({ type: "songSelected", id }),
     removeSong: (id: string) => dispatch({ type: "songRemoved", id }),
+    changeSettings: (settings: Partial<Settings>) =>
+      dispatch({ type: "settingsChanged", settings }),
   };
 };

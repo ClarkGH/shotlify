@@ -7,6 +7,7 @@ import {
   type submitJob,
 } from "./api";
 import { createRenderClient, type RenderState } from "./client";
+import { DEFAULT_SETTINGS } from "./contract";
 import {
   backoffDelay,
   GIVE_UP_MS,
@@ -18,6 +19,9 @@ import { JOB_KEY, type JobStorage } from "./session";
 const ORIGIN = "http://localhost:4000";
 const ID = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
 const FRAMES = [new Blob(["a"]), new Blob(["b"])];
+const UPLOAD = {
+  frames: FRAMES, music: null, settings: DEFAULT_SETTINGS,
+};
 
 const job = (
   status: "queued" | "rendering" | "done" | "failed",
@@ -96,7 +100,7 @@ describe("a render that works", () => {
     t.answers.push(job("rendering"), job("rendering"),
       job("done", { expiresAt: 99 }));
 
-    expect(t.client.start(FRAMES)).toBe(true);
+    expect(t.client.start(UPLOAD)).toBe(true);
     t.progress(0.5);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS);
@@ -112,7 +116,7 @@ describe("a render that works", () => {
       { kind: "done", id: ID, expiresAt: 99 },
     ]);
     expect(t.submit).toHaveBeenCalledWith(ORIGIN,
-      { frames: FRAMES, music: null }, expect.any(Function));
+      UPLOAD, expect.any(Function));
   });
 
   it("saves the job id once the API accepts, and keeps it when done",
@@ -120,7 +124,7 @@ describe("a render that works", () => {
       const t = setup();
       t.answers.push(job("done", { expiresAt: 99 }));
 
-      t.client.start(FRAMES);
+      t.client.start(UPLOAD);
       expect(t.items.has(JOB_KEY)).toBe(false);
       await t.finish({ ok: true, id: ID });
       expect(t.items.get(JOB_KEY)).toBe(ID);
@@ -134,7 +138,7 @@ describe("a render that works", () => {
     const t = setup();
     t.answers.push(job("done"));
 
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS * 10);
 
@@ -146,7 +150,7 @@ describe("start", () => {
   it("refuses no frames", () => {
     const t = setup();
 
-    expect(t.client.start([])).toBe(false);
+    expect(t.client.start({ ...UPLOAD, frames: [] })).toBe(false);
     expect(t.submit).not.toHaveBeenCalled();
   });
 
@@ -156,21 +160,21 @@ describe("start", () => {
       t.finish({ ok: true, id: ID })],
   ])("refuses a second job while %s", async (_, reach) => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await reach(t);
 
-    expect(t.client.start(FRAMES)).toBe(false);
+    expect(t.client.start(UPLOAD)).toBe(false);
     expect(t.submit).toHaveBeenCalledTimes(1);
   });
 
   it("can start again after a job finished", async () => {
     const t = setup();
     t.answers.push(job("done"));
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS);
 
-    expect(t.client.start(FRAMES)).toBe(true);
+    expect(t.client.start(UPLOAD)).toBe(true);
     expect(t.items.has(JOB_KEY)).toBe(false);
   });
 });
@@ -179,7 +183,7 @@ describe("an upload the API refuses", () => {
   it("is rejected with the code, frame and wait, and makes no job",
     async () => {
       const t = setup();
-      t.client.start(FRAMES);
+      t.client.start(UPLOAD);
       await t.finish({ ok: false, error: "queue_full",
         retryAfterSeconds: 30 });
       await after(POLL_MS * 5);
@@ -196,7 +200,7 @@ describe("an upload the API refuses", () => {
 
   it("keeps the frame index the API named", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: false, error: "unsupported_type", index: 1 });
 
     expect(t.client.state).toEqual({
@@ -217,7 +221,7 @@ describe("a full queue", () => {
 
   it("is tried once more by itself, after Retry-After", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(30));
     expect(t.client.state).toMatchObject({ kind: "rejected",
       retrying: true });
@@ -226,26 +230,24 @@ describe("a full queue", () => {
     expect(t.submit).toHaveBeenCalledTimes(1);
     await after(1);
     expect(t.submit).toHaveBeenCalledTimes(2);
-    expect(t.submit.mock.calls[1]?.[1]).toEqual({ frames: FRAMES,
-      music: null });
+    expect(t.submit.mock.calls[1]?.[1]).toEqual(UPLOAD);
     expect(t.client.state.kind).toBe("uploading");
   });
 
   it("sends the same song again on the automatic retry", async () => {
     const t = setup();
     const song = new Blob(["OggS"]);
-    t.client.start(FRAMES, song);
+    t.client.start({ ...UPLOAD, music: song });
     await t.finish(full(5));
     await after(5_000);
 
-    expect(t.submit.mock.calls[0]?.[1]).toEqual({ frames: FRAMES,
-      music: song });
+    expect(t.submit.mock.calls[0]?.[1]).toEqual({ ...UPLOAD, music: song });
     expect(t.submit.mock.calls[1]?.[1].music).toBe(song);
   });
 
   it("leaves a second full queue to the user", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(5));
     await after(5_000);
     await t.finish(full(5));
@@ -258,11 +260,11 @@ describe("a full queue", () => {
 
   it("gives a user's Create a fresh automatic retry", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(5));
     await after(5_000);
     await t.finish(full(5)); // the automatic one, used up
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(5));
 
     expect(t.client.state).toMatchObject({ retrying: true });
@@ -273,7 +275,7 @@ describe("a full queue", () => {
     ["a wait longer than it will sit through", MAX_FULL_WAIT_MS / 1000 + 1],
   ])("isn't retried with %s", async (_, seconds) => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(seconds));
     await after(MAX_FULL_WAIT_MS * 2);
 
@@ -283,7 +285,7 @@ describe("a full queue", () => {
 
   it("only retries queue_full, never another refusal", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: false, error: "internal", retryAfterSeconds: 1 });
     await after(10_000);
 
@@ -293,7 +295,7 @@ describe("a full queue", () => {
 
   it("cancels the waiting retry on reset", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish(full(5));
     t.client.reset();
     await after(10_000);
@@ -307,7 +309,7 @@ describe("forget", () => {
   it("drops the saved job but leaves the state alone", async () => {
     const t = setup();
     t.answers.push(job("done", { expiresAt: 99 }));
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS);
     const seen = t.states.length;
@@ -325,7 +327,7 @@ describe("a job that ends badly", () => {
     const t = setup();
     t.answers.push(job("failed", { error: "render_timeout",
       expiresAt: 5 }));
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS);
 
@@ -337,7 +339,7 @@ describe("a job that ends badly", () => {
   it("is lost when the API doesn't know it, and forgotten", async () => {
     const t = setup();
     t.answers.push(job("rendering"), { kind: "not_found" });
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS);
     await after(POLL_MS);
@@ -353,7 +355,7 @@ describe("status checks that fail", () => {
   it("back off 2s, 4s, 8s, 16s, 30s, then give up as unreachable",
     async () => {
       const t = setup();
-      t.client.start(FRAMES);
+      t.client.start(UPLOAD);
       await t.finish({ ok: true, id: ID });
       await after(POLL_MS); // first check: error (no answers queued)
 
@@ -376,7 +378,7 @@ describe("status checks that fail", () => {
     const t = setup();
     t.answers.push({ kind: "error" }, { kind: "error" }, job("rendering"),
       { kind: "error" });
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS); // error 1
     await after(backoffDelay(1)); // error 2
@@ -391,7 +393,7 @@ describe("status checks that fail", () => {
 
   it("retry() checks the same job again, right away", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS + GIVE_UP_MS);
     expect(t.client.state.kind).toBe("unreachable");
@@ -433,7 +435,7 @@ describe("resume", () => {
 
   it("only runs from idle", () => {
     const t = setup({ [JOB_KEY]: ID });
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
 
     expect(t.client.resume()).toBe(false);
   });
@@ -443,7 +445,7 @@ describe("reset", () => {
   it("aborts an upload, ignores its late answer, and goes idle",
     async () => {
       const t = setup();
-      t.client.start(FRAMES);
+      t.client.start(UPLOAD);
       t.client.reset();
       await t.finish({ ok: true, id: ID });
       await after(POLL_MS);
@@ -456,7 +458,7 @@ describe("reset", () => {
 
   it("stops polling and forgets the job", async () => {
     const t = setup();
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     t.client.reset();
     await after(POLL_MS * 5);
@@ -471,7 +473,7 @@ describe("reset", () => {
     t.fetchStatus.mockImplementationOnce(
       () => new Promise((resolve) => (answer = resolve)),
     );
-    t.client.start(FRAMES);
+    t.client.start(UPLOAD);
     await t.finish({ ok: true, id: ID });
     await after(POLL_MS); // check in flight
     t.client.reset();
@@ -486,7 +488,7 @@ describe("dispose", () => {
   it("stops everything without another state, and keeps the saved id",
     async () => {
       const t = setup();
-      t.client.start(FRAMES);
+      t.client.start(UPLOAD);
       await t.finish({ ok: true, id: ID });
       const seen = t.states.length;
 
@@ -496,7 +498,7 @@ describe("dispose", () => {
       expect(t.fetchStatus).not.toHaveBeenCalled();
       expect(t.states).toHaveLength(seen);
       expect(t.items.get(JOB_KEY)).toBe(ID);
-      expect(t.client.start(FRAMES)).toBe(false);
+      expect(t.client.start(UPLOAD)).toBe(false);
       expect(t.client.resume()).toBe(false);
     });
 });

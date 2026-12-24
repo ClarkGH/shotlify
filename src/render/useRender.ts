@@ -5,6 +5,7 @@ import {
   type RenderClient,
   type RenderState,
 } from "./client";
+import { type Upload } from "./api";
 import { browserStorage } from "./session";
 
 export const percent = (progress: number | null): number | null =>
@@ -20,7 +21,7 @@ export const sameView = (before: RenderState, after: RenderState): boolean =>
 export type RenderControls = {
   state: RenderState;
   available: boolean;
-  create: (frames: readonly Blob[], music?: Blob | null) => void;
+  create: (upload: Upload) => void;
   retry: () => void;
   edit: () => void;
   downloaded: () => void;
@@ -51,12 +52,9 @@ export const useRender = (
     };
   }, [origin, makeClient]);
 
-  const create = useCallback(
-    (frames: readonly Blob[], music: Blob | null = null) => {
-      client.current?.start(frames, music);
-    },
-    [],
-  );
+  const create = useCallback((upload: Upload) => {
+    client.current?.start(upload);
+  }, []);
   const retry = useCallback(() => {
     client.current?.retry();
   }, []);

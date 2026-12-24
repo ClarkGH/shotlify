@@ -87,6 +87,8 @@ export type JobCreated = z.infer<typeof JobCreated>;
 export type JobStatusResponse = z.infer<typeof JobStatusResponse>;
 export type ErrorResponse = z.infer<typeof ErrorResponse>;
 export type Health = z.infer<typeof Health>;
+export type Transition = z.infer<typeof Transition>;
+export type Settings = z.infer<typeof Settings>;
 
 /* The optional file field with the song, MP3 or Ogg. It loops to fill
  * the video and fades out at the end. */
@@ -95,6 +97,38 @@ export const MUSIC_FIELD = "music";
  * uploading it. A five-minute MP3 at the highest common bitrate is
  * ~12 MB. */
 export const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
+
+/* The optional text field with the slideshow's settings, as JSON:
+ * {"secondsPerFrame":5,"transition":"fade"}. Missing means the defaults;
+ * anything that isn't exactly a Settings is bad_request. */
+export const SETTINGS_FIELD = "settings";
+
+/* From 3: the crossfade takes 1 second of each frame, and the song's
+ * fade-out takes 2. */
+export const SECONDS_PER_FRAME = [3, 4, 5, 6, 8, 10] as const;
+export const SecondsPerFrame = z.literal(SECONDS_PER_FRAME);
+
+/* ffmpeg xfade names, all in ffmpeg 4.3 (the oldest the API runs on). */
+export const Transition = z.enum([
+  "fade",
+  "fadeblack",
+  "fadewhite",
+  "wipeleft",
+  "slideleft",
+  "circleopen",
+  "dissolve",
+  "pixelize",
+]);
+
+export const Settings = z.strictObject({
+  secondsPerFrame: SecondsPerFrame,
+  transition: Transition,
+});
+
+export const DEFAULT_SETTINGS: Settings = {
+  secondsPerFrame: 5,
+  transition: "fade",
+};
 
 /* Multipart field names: one file per frame, its position in the name,
  * so order never depends on how parts arrive. frame-000, frame-001, … */
@@ -114,7 +148,7 @@ export const contractSchemas = (): z.core.$ZodRegistry<{ id: string }> => {
   const registry = z.registry<{ id: string }>();
   const named = {
     JobId, JobStatus, FailureCode, ErrorCode,
-    JobCreated, JobStatusResponse, ErrorResponse, Health,
+    JobCreated, JobStatusResponse, ErrorResponse, Health, Settings,
   };
   for (const [id, schema] of Object.entries(named)) {
     registry.add(schema, { id });

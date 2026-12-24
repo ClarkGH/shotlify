@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_SETTINGS } from "../render/contract";
 import {
   emptyWorkspace,
   workspaceReducer,
@@ -267,5 +268,32 @@ describe("songRemoved", () => {
 
     expect(workspaceReducer(state, { type: "songRemoved", id: "zz" }))
       .toBe(state);
+  });
+});
+
+describe("settingsChanged", () => {
+  it("starts on the API's defaults", () => {
+    expect(emptyWorkspace.settings).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it("changes one setting and keeps the other", () => {
+    const timed = workspaceReducer(emptyWorkspace,
+      { type: "settingsChanged", settings: { secondsPerFrame: 8 } });
+    const both = workspaceReducer(timed,
+      { type: "settingsChanged", settings: { transition: "dissolve" } });
+
+    expect(timed.settings)
+      .toEqual({ ...DEFAULT_SETTINGS, secondsPerFrame: 8 });
+    expect(both.settings)
+      .toEqual({ secondsPerFrame: 8, transition: "dissolve" });
+  });
+
+  it("returns the same state when nothing changes", () => {
+    expect(workspaceReducer(emptyWorkspace, {
+      type: "settingsChanged",
+      settings: { transition: DEFAULT_SETTINGS.transition },
+    })).toBe(emptyWorkspace);
+    expect(workspaceReducer(emptyWorkspace,
+      { type: "settingsChanged", settings: {} })).toBe(emptyWorkspace);
   });
 });

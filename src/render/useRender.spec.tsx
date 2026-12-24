@@ -8,6 +8,7 @@ import {
   type RenderClient,
   type RenderState,
 } from "./client";
+import { DEFAULT_SETTINGS } from "./contract";
 import { percent, sameView, useRender } from "./useRender";
 
 const ORIGIN = "http://localhost:4000";
@@ -54,7 +55,9 @@ describe("useRender", () => {
 
     expect(result.current.available).toBe(false);
     expect(make).not.toHaveBeenCalled();
-    expect(() => result.current.create([new Blob(["a"])])).not.toThrow();
+    expect(() => result.current.create({
+      frames: [new Blob(["a"])], music: null, settings: DEFAULT_SETTINGS,
+    })).not.toThrow();
   });
 
   it("makes a client for the origin and resumes a saved job", () => {
@@ -69,29 +72,22 @@ describe("useRender", () => {
   it("passes the user's actions to the client", () => {
     const { make, made } = factory();
     const { result } = renderHook(() => useRender(ORIGIN, make));
-    const frames = [new Blob(["a"])];
+    const upload = {
+      frames: [new Blob(["a"])],
+      music: new Blob(["OggS"]),
+      settings: DEFAULT_SETTINGS,
+    };
 
-    result.current.create(frames);
+    result.current.create(upload);
     result.current.retry();
     result.current.edit();
     result.current.downloaded();
 
     const client = made[0]?.client;
-    expect(client?.start).toHaveBeenCalledWith(frames, null);
+    expect(client?.start).toHaveBeenCalledWith(upload);
     expect(client?.retry).toHaveBeenCalledTimes(1);
     expect(client?.reset).toHaveBeenCalledTimes(1);
     expect(client?.forget).toHaveBeenCalledTimes(1);
-  });
-
-  it("passes the song along with the frames", () => {
-    const { make, made } = factory();
-    const { result } = renderHook(() => useRender(ORIGIN, make));
-    const frames = [new Blob(["a"])];
-    const song = new Blob(["OggS"]);
-
-    result.current.create(frames, song);
-
-    expect(made[0]?.client.start).toHaveBeenCalledWith(frames, song);
   });
 
   it("follows the client's state", () => {

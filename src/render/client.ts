@@ -2,6 +2,7 @@
 import {
   fetchJobStatus,
   submitJob,
+  type Upload,
   type UploadError,
 } from "./api";
 import { type FailureCode } from "./contract";
@@ -46,7 +47,7 @@ export type RenderClientOptions = {
 
 export type RenderClient = {
   readonly state: RenderState;
-  start: (frames: readonly Blob[], music?: Blob | null) => boolean;
+  start: (upload: Upload) => boolean;
   resume: () => boolean;
   retry: () => boolean;
   reset: () => void;
@@ -157,17 +158,13 @@ export const createRenderClient = ({
   };
 
   // A full queue is retried once by itself; after that it's the user's call.
-  const upload = (
-    frames: readonly Blob[],
-    music: Blob | null,
-    autoRetried: boolean,
-  ) => {
+  const upload = (job: Upload, autoRetried: boolean) => {
     stop();
     const thisRun = run;
     clearJobId(storage);
     set({ kind: "uploading", progress: 0 });
 
-    const sending = submit(origin, { frames, music }, (progress) => {
+    const sending = submit(origin, job, (progress) => {
       if (thisRun === run) set({ kind: "uploading", progress });
     });
     abortUpload = sending.abort;
@@ -194,7 +191,7 @@ export const createRenderClient = ({
           ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
         });
         if (retrying) {
-          timer = setTimeout(() => upload(frames, music, true), waitMs);
+          timer = setTimeout(() => upload(job, true), waitMs);
         }
         return;
       }
@@ -215,11 +212,11 @@ export const createRenderClient = ({
       return state;
     },
 
-    start(frames, music = null) {
-      if (disposed || BUSY.has(state.kind) || frames.length === 0) {
+    start(job) {
+      if (disposed || BUSY.has(state.kind) || job.frames.length === 0) {
         return false;
       }
-      upload(frames, music, false);
+      upload(job, false);
       return true;
     },
 

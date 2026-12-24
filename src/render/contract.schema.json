@@ -141,6 +141,41 @@
         "queueDepth"
       ],
       "additionalProperties": false
+    },
+    "Settings": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "secondsPerFrame": {
+          "type": "number",
+          "enum": [
+            3,
+            4,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        "transition": {
+          "type": "string",
+          "enum": [
+            "fade",
+            "fadeblack",
+            "fadewhite",
+            "wipeleft",
+            "slideleft",
+            "circleopen",
+            "dissolve",
+            "pixelize"
+          ]
+        }
+      },
+      "required": [
+        "secondsPerFrame",
+        "transition"
+      ],
+      "additionalProperties": false
     }
   }
 }

@@ -10,6 +10,7 @@ import {
   withTimeout,
   type XhrLike,
 } from "./api";
+import { DEFAULT_SETTINGS, Settings } from "./contract";
 
 const ORIGIN = "http://localhost:4000";
 const ID = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b";
@@ -66,11 +67,15 @@ const frames = (count: number) =>
     (_, i) => new Blob([`jpeg ${i}`], { type: "image/jpeg" }),
   );
 
-const upload = (count = 2, music: Blob | null = null) => {
+const upload = (
+  count = 2,
+  music: Blob | null = null,
+  settings: Settings = DEFAULT_SETTINGS,
+) => {
   const xhr = new FakeXhr();
   const onProgress = vi.fn();
-  const call = submitJob(ORIGIN, { frames: frames(count), music }, onProgress,
-    () => xhr);
+  const call = submitJob(ORIGIN, { frames: frames(count), music, settings },
+    onProgress, () => xhr);
   return { xhr, onProgress, ...call };
 };
 
@@ -85,7 +90,17 @@ describe("submitJob", () => {
       "frame-000",
       "frame-001",
       "frame-002",
+      "settings",
     ]);
+  });
+
+  it("sends the settings as one JSON text field", () => {
+    const settings = { secondsPerFrame: 3, transition: "circleopen" } as const;
+    const { xhr } = upload(1, null, settings);
+
+    const sent = xhr.body?.get("settings");
+    if (typeof sent !== "string") throw new Error("settings isn't text");
+    expect(Settings.parse(JSON.parse(sent))).toEqual(settings);
   });
 
   it("adds the song as one more part, after the frames", async () => {
@@ -93,7 +108,7 @@ describe("submitJob", () => {
     const { xhr } = upload(2, song);
 
     expect([...(xhr.body?.keys() ?? [])])
-      .toEqual(["frame-000", "frame-001", "music"]);
+      .toEqual(["frame-000", "frame-001", "music", "settings"]);
     const sent = xhr.body?.get("music");
     expect(sent instanceof Blob ? await sent.text() : null).toBe("OggS");
   });

@@ -11,6 +11,7 @@ import FrameStrip from "./FrameStrip";
 import SlideshowResult from "./SlideshowResult";
 import { useWorkspace } from "./useWorkspace";
 import MusicPicker from "./MusicPicker";
+import SlideshowSettings from "./SlideshowSettings";
 import VideoPicker from "./VideoPicker";
 import Viewer from "./Viewer";
 
@@ -102,6 +103,12 @@ const Workspace = ({
             onAddPhotos={workspace.addPhotos}
           />
 
+          <SlideshowSettings
+            settings={workspace.settings}
+            frameCount={workspace.frames.length}
+            onChange={workspace.changeSettings}
+          />
+
           {done && renderApiOrigin && (
             <SlideshowResult
               src={videoUrl(renderApiOrigin, done.id)}
@@ -119,10 +126,11 @@ const Workspace = ({
         render={render.state}
         available={render.available}
         onCreate={() =>
-          render.create(
-            workspace.frames.map((frame) => frame.blob),
-            workspace.selectedSong?.file ?? null,
-          )}
+          render.create({
+            frames: workspace.frames.map((frame) => frame.blob),
+            music: workspace.selectedSong?.file ?? null,
+            settings: workspace.settings,
+          })}
         onRetry={render.retry}
         sectionRef={barRef}
       />

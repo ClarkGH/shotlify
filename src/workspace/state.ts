@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS, type Settings } from "../render/contract";
 import { moveItem, neighborAfterRemove } from "./model";
 import { type Frame, type Song, type Video } from "./types";
 
@@ -11,6 +12,8 @@ export type WorkspaceState = {
   songs: Song[];
   /* null: no music. */
   selectedSongId: string | null;
+  /* Time per photo and transition, sent with Create. */
+  settings: Settings;
 };
 
 export type WorkspaceAction =
@@ -24,7 +27,8 @@ export type WorkspaceAction =
   | { type: "songsAdded"; songs: Song[] }
   /* null picks "No music" */
   | { type: "songSelected"; id: string | null }
-  | { type: "songRemoved"; id: string };
+  | { type: "songRemoved"; id: string }
+  | { type: "settingsChanged"; settings: Partial<Settings> };
 
 export const emptyWorkspace: WorkspaceState = {
   videos: [],
@@ -32,6 +36,7 @@ export const emptyWorkspace: WorkspaceState = {
   selectedVideoId: null,
   songs: [],
   selectedSongId: null,
+  settings: DEFAULT_SETTINGS,
 };
 
 const has = (items: readonly { id: string }[], id: string) =>
@@ -115,6 +120,13 @@ export const workspaceReducer = (
           ? null
           : state.selectedSongId,
       };
+
+    case "settingsChanged": {
+      const settings = { ...state.settings, ...action.settings };
+      const same = settings.secondsPerFrame === state.settings.secondsPerFrame
+        && settings.transition === state.settings.transition;
+      return same ? state : { ...state, settings };
+    }
 
     default: {
       // A new action type that isn't handled fails to compile here.

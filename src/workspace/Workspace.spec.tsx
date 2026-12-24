@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type Upload } from "../render/api";
 import {
   type createRenderClient,
   type RenderState,
@@ -79,10 +80,10 @@ const spoken = async () => {
   return screen.getByRole("status").textContent;
 };
 
-/* The fake's start is typed with no arguments; read them as the real
- * client's. */
+/* The fake's start is typed with no arguments; read its one argument as
+ * the real client's. */
 const startCall = (client: { start: { mock: { calls: unknown[][] } } }) =>
-  (client.start.mock.calls[0] ?? []) as [readonly Blob[], Blob | null];
+  client.start.mock.calls[0]?.[0] as Upload;
 
 const videoSelect = () =>
   screen.getByRole<HTMLSelectElement>("combobox", { name: "Video" });
@@ -360,10 +361,10 @@ describe("Workspace render flow", () => {
     fireEvent.click(createButton());
 
     expect(client.start).toHaveBeenCalledTimes(1);
-    const [sent] = startCall(client);
+    const { frames: sent } = startCall(client);
     expect(sent).toHaveLength(2);
     expect(sent.every((blob) => blob instanceof Blob)).toBe(true);
-    expect(startCall(client)[1]).toBeNull();
+    expect(startCall(client).music).toBeNull();
   });
 
   it("sends the picked song's file with the frames", async () => {
@@ -374,7 +375,7 @@ describe("Workspace render flow", () => {
 
     fireEvent.click(createButton());
 
-    expect(startCall(client)[1]).toBe(song);
+    expect(startCall(client).music).toBe(song);
   });
 
   it("announces a song that's too big and never adds it", async () => {
@@ -389,7 +390,24 @@ describe("Workspace render flow", () => {
     expect(screen.queryByLabelText("Preview long.mp3")).toBeNull();
     expect(urls.create.mock.calls).toHaveLength(urlsBefore);
     fireEvent.click(createButton());
-    expect(startCall(client)[1]).toBeNull();
+    expect(startCall(client).music).toBeNull();
+  });
+
+  it("sends the picked time and transition on Create", async () => {
+    const { client } = await withFrames();
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Time per photo" }),
+      { target: { value: "8" } },
+    );
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Transition" }),
+      { target: { value: "fadeblack" } },
+    );
+
+    fireEvent.click(createButton());
+
+    expect(startCall(client).settings)
+      .toEqual({ secondsPerFrame: 8, transition: "fadeblack" });
   });
 
   it("sends no song once No music is picked again", async () => {
@@ -402,7 +420,7 @@ describe("Workspace render flow", () => {
 
     fireEvent.click(createButton());
 
-    expect(startCall(client)[1]).toBeNull();
+    expect(startCall(client).music).toBeNull();
   });
 
   it("shows upload progress, blocks Create, and announces the stage once",
