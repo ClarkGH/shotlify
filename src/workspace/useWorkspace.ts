@@ -2,10 +2,15 @@ import { useEffect, useReducer, useRef } from "react";
 
 import { useAnnounce } from "./announce";
 import { objectUrlFor } from "./files";
-import { createFrame, createVideo } from "./model";
+import {
+  createFrame,
+  createSong,
+  createVideo,
+  requireSongSize,
+} from "./model";
 import { preparePhoto } from "./photos";
 import { emptyWorkspace, workspaceReducer } from "./state";
-import { type CaptureSource, type Video } from "./types";
+import { type CaptureSource, type Song, type Video } from "./types";
 import { useReleaseUrls } from "./useReleaseUrls";
 
 const toError = (thrown: unknown): Error =>
@@ -54,6 +59,7 @@ export const useWorkspace = () => {
 
   useReleaseUrls(state.videos);
   useReleaseUrls(state.frames);
+  useReleaseUrls(state.songs);
 
   /* "Frame N added." for the last new frame. When a photo failed, the
    * error is announced instead (last call wins), since the new tiles are
@@ -84,6 +90,26 @@ export const useWorkspace = () => {
     if (error) announce(error.message);
   };
 
+  /* Like videos: a blob: URL to preview, the file itself to upload. The
+   * API checks the bytes, so nothing is read here. The size check comes
+   * before the URL, so a refused song leaves none to release. */
+  const addSongs = (files: File[]) => {
+    const songs: Song[] = [];
+    let error: Error | null = null;
+
+    for (const file of files) {
+      try {
+        requireSongSize(file, file.name);
+        songs.push(createSong(file, objectUrlFor(file), file.name));
+      } catch (thrown) {
+        error ??= toError(thrown);
+      }
+    }
+
+    dispatch({ type: "songsAdded", songs });
+    if (error) announce(error.message);
+  };
+
   const addPhotos = async (files: File[]) => {
     const { prepared, error } = await prepareAll(files);
     const frames = prepared.map(({ blob, fileName }) =>
@@ -110,11 +136,15 @@ export const useWorkspace = () => {
 
   const selectedVideo: Video | null =
     state.videos.find((video) => video.id === state.selectedVideoId) ?? null;
+  const selectedSong: Song | null =
+    state.songs.find((song) => song.id === state.selectedSongId) ?? null;
 
   return {
     ...state,
     selectedVideo,
+    selectedSong,
     addVideos,
+    addSongs,
     addPhotos: (files: File[]) => run(addPhotos(files)),
     capture,
     selectVideo: (id: string) => dispatch({ type: "videoSelected", id }),
@@ -122,5 +152,7 @@ export const useWorkspace = () => {
     moveFrame: (id: string, toIndex: number) =>
       dispatch({ type: "frameMoved", id, toIndex }),
     removeFrame: (id: string) => dispatch({ type: "frameRemoved", id }),
+    selectSong: (id: string | null) => dispatch({ type: "songSelected", id }),
+    removeSong: (id: string) => dispatch({ type: "songRemoved", id }),
   };
 };

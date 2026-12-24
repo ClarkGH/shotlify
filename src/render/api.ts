@@ -3,6 +3,7 @@ import {
   ErrorResponse,
   frameField,
   JobCreated,
+  MUSIC_FIELD,
   JobStatusResponse,
 } from "./contract";
 
@@ -92,10 +93,13 @@ const progressOf = (
     ? Math.min(1, event.loaded / event.total)
     : null;
 
+/* What one render sends: the frames in order, and a song or none. */
+export type Upload = { frames: readonly Blob[]; music: Blob | null };
+
 /* Never retries: POST isn't idempotent, so a retry could make two jobs. */
 export const submitJob = (
   origin: string,
-  frames: readonly Blob[],
+  { frames, music }: Upload,
   onProgress: (progress: number | null) => void,
   makeXhr: () => XhrLike = () => new XMLHttpRequest(),
 ): { result: Promise<SubmitResult>; abort: () => void } => {
@@ -120,6 +124,8 @@ export const submitJob = (
   frames.forEach((frame, index) => {
     body.append(frameField(index), frame, `${frameField(index)}.jpg`);
   });
+  // The API reads the song's type from its bytes; the name is a label.
+  if (music) body.append(MUSIC_FIELD, music, MUSIC_FIELD);
 
   xhr.open("POST", `${origin}/jobs`);
   xhr.withCredentials = false;

@@ -10,7 +10,8 @@ import CreateBar from "./CreateBar";
 import FrameStrip from "./FrameStrip";
 import SlideshowResult from "./SlideshowResult";
 import { useWorkspace } from "./useWorkspace";
-import VideoList from "./VideoList";
+import MusicPicker from "./MusicPicker";
+import VideoPicker from "./VideoPicker";
 import Viewer from "./Viewer";
 
 export type WorkspaceProps = {
@@ -73,15 +74,25 @@ const Workspace = ({
                 onCapture={workspace.capture}
               />
             </div>
-            <div className="min-w-0 flex-[1_1_240px]">
-              <VideoList
+            <aside
+              aria-label="Video and music"
+              className="flex min-w-0 flex-[1_1_260px] flex-col gap-6"
+            >
+              <VideoPicker
                 videos={workspace.videos}
                 selectedId={workspace.selectedVideoId}
                 onSelect={workspace.selectVideo}
                 onAdd={workspace.addVideos}
                 onRemove={workspace.removeVideo}
               />
-            </div>
+              <MusicPicker
+                songs={workspace.songs}
+                selectedId={workspace.selectedSongId}
+                onSelect={workspace.selectSong}
+                onAdd={workspace.addSongs}
+                onRemove={workspace.removeSong}
+              />
+            </aside>
           </div>
 
           <FrameStrip
@@ -108,7 +119,10 @@ const Workspace = ({
         render={render.state}
         available={render.available}
         onCreate={() =>
-          render.create(workspace.frames.map((frame) => frame.blob))}
+          render.create(
+            workspace.frames.map((frame) => frame.blob),
+            workspace.selectedSong?.file ?? null,
+          )}
         onRetry={render.retry}
         sectionRef={barRef}
       />

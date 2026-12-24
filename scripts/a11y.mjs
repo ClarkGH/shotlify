@@ -30,6 +30,13 @@ const AXE_TAGS = [
 ];
 
 const VIDEO = new URL("./fixtures/test.webm", import.meta.url).pathname;
+/* Ogg's signature and nothing else: enough for the player and axe, and no
+ * music file in the repo. */
+const SONG = {
+  name: "lullaby.ogg",
+  mimeType: "audio/ogg",
+  buffer: Buffer.from("OggS"),
+};
 /** Random bytes with a video name: a file no browser can play. */
 const BROKEN = {
   name: "broken.mp4",
@@ -77,6 +84,13 @@ const closePage = (page) => page.context().close();
 /** @param {Page} page @param {string | typeof BROKEN} file */
 const addVideo = async (page, file) => {
   await page.getByLabel("Add video").setInputFiles(file);
+};
+
+/** @param {Page} page @param {string} name */
+const pickVideo = async (page, name) => {
+  await page
+    .getByRole("combobox", { name: "Video", exact: true })
+    .selectOption({ label: name });
 };
 
 /** Waits until the shown video can draw a frame. @param {Page} page */
@@ -133,10 +147,12 @@ const axeEveryState = async (browser, url) => {
     await addPhotos(page, 2, 3);
     await checkAxe(page, `${width}px with frames`);
 
+    await page.getByLabel("Add music").setInputFiles(SONG);
+    await page.getByLabel(`Preview ${SONG.name}`).waitFor();
+    await checkAxe(page, `${width}px song picked`);
+
     await addVideo(page, BROKEN);
-    await page
-      .getByRole("button", { name: BROKEN.name, exact: true })
-      .click();
+    await pickVideo(page, BROKEN.name);
     await page.waitForTimeout(1200);
     await checkAxe(page, `${width}px unplayable video shown`);
 
@@ -342,7 +358,7 @@ const checkAnnouncements = async (browser, url) => {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(150);
   await addVideo(page, BROKEN);
-  await page.getByRole("button", { name: BROKEN.name, exact: true }).click();
+  await pickVideo(page, BROKEN.name);
   await page.waitForTimeout(1200);
   await page
     .getByRole("button", { name: `Remove video ${BROKEN.name}`, exact: true })

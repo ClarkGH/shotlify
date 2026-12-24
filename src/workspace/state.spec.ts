@@ -5,7 +5,7 @@ import {
   workspaceReducer,
   type WorkspaceState,
 } from "./state";
-import { type Frame, type Video } from "./types";
+import { type Frame, type Song, type Video } from "./types";
 
 const video = (id: string): Video => ({ id, src: `data:${id}`, name: id });
 const frame = (id: string): Frame => ({
@@ -186,5 +186,86 @@ describe("frames", () => {
 
     expect(JSON.stringify(state)).toBe(snapshot);
     expect(withFrames.frames.map((f) => f.id)).toEqual(framesBefore);
+  });
+});
+
+const song = (id: string): Song =>
+  ({ id, file: new Blob([id]), src: `blob:${id}`, name: id });
+
+const withSongs = (
+  ids: string[],
+  selectedSongId: string | null,
+): WorkspaceState => ({
+  ...emptyWorkspace,
+  songs: ids.map(song),
+  selectedSongId,
+});
+
+describe("songsAdded", () => {
+  it("appends and picks the first new song when none is picked", () => {
+    const next = workspaceReducer(emptyWorkspace,
+      { type: "songsAdded", songs: [song("a"), song("b")] });
+
+    expect(next.songs.map((s) => s.id)).toEqual(["a", "b"]);
+    expect(next.selectedSongId).toBe("a");
+  });
+
+  it("keeps the picked song when more are added", () => {
+    const next = workspaceReducer(withSongs(["a"], "a"),
+      { type: "songsAdded", songs: [song("b")] });
+
+    expect(next.selectedSongId).toBe("a");
+  });
+
+  it("changes nothing for an empty add", () => {
+    const state = withSongs(["a"], "a");
+
+    expect(workspaceReducer(state, { type: "songsAdded", songs: [] }))
+      .toBe(state);
+  });
+});
+
+describe("songSelected", () => {
+  it("picks a song, or no music", () => {
+    const picked = workspaceReducer(withSongs(["a", "b"], "a"),
+      { type: "songSelected", id: "b" });
+    const none = workspaceReducer(picked, { type: "songSelected", id: null });
+
+    expect(picked.selectedSongId).toBe("b");
+    expect(none.selectedSongId).toBeNull();
+  });
+
+  it.each([["an unknown song", "zz"], ["the song already picked", "a"]])(
+    "ignores %s",
+    (_, id) => {
+      const state = withSongs(["a"], "a");
+
+      expect(workspaceReducer(state, { type: "songSelected", id }))
+        .toBe(state);
+    },
+  );
+});
+
+describe("songRemoved", () => {
+  it("falls back to no music when the picked song goes", () => {
+    const next = workspaceReducer(withSongs(["a", "b"], "a"),
+      { type: "songRemoved", id: "a" });
+
+    expect(next.songs.map((s) => s.id)).toEqual(["b"]);
+    expect(next.selectedSongId).toBeNull();
+  });
+
+  it("keeps the pick when another song goes", () => {
+    const next = workspaceReducer(withSongs(["a", "b"], "b"),
+      { type: "songRemoved", id: "a" });
+
+    expect(next.selectedSongId).toBe("b");
+  });
+
+  it("ignores an unknown song", () => {
+    const state = withSongs(["a"], "a");
+
+    expect(workspaceReducer(state, { type: "songRemoved", id: "zz" }))
+      .toBe(state);
   });
 });

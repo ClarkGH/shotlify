@@ -5,7 +5,8 @@
  * repo. Change it here, run `pnpm contract`, copy both files over.
  *
  * Routes:
- *   POST /jobs            multipart, one file per frame → 202 JobCreated
+ *   POST /jobs            multipart, one file per frame and an optional
+ *                         song (MUSIC_FIELD) → 202 JobCreated
  *   GET  /jobs/:id        → 200 JobStatusResponse
  *   GET  /jobs/:id/video  → 200/206 video/mp4 (?download=1 to save it)
  *   GET  /health          → 200 Health
@@ -25,8 +26,10 @@ export const FailureCode = z.enum(["render_failed", "render_timeout"]);
 
 /* Every code an error response can carry, by HTTP status:
  * 400 bad_request (not a usable upload), no_images, invalid_order (frame
- *     fields with gaps or repeats), unsupported_type, unreadable_header
- * 413 too_many_images, image_too_large, total_too_large, too_many_pixels
+ *     fields with gaps or repeats), unsupported_type, unreadable_header,
+ *     unsupported_music (the song isn't an MP3 or Ogg)
+ * 413 too_many_images, image_too_large, total_too_large, too_many_pixels,
+ *     music_too_large
  * 415 unsupported_body (not multipart)
  * 404 not_found (unknown or expired job, or the video of a failed job:
  *     there will never be one)   409 not_ready (no video yet; poll on)
@@ -37,10 +40,12 @@ export const ErrorCode = z.enum([
   "invalid_order",
   "unsupported_type",
   "unreadable_header",
+  "unsupported_music",
   "too_many_images",
   "image_too_large",
   "total_too_large",
   "too_many_pixels",
+  "music_too_large",
   "unsupported_body",
   "not_found",
   "not_ready",
@@ -82,6 +87,14 @@ export type JobCreated = z.infer<typeof JobCreated>;
 export type JobStatusResponse = z.infer<typeof JobStatusResponse>;
 export type ErrorResponse = z.infer<typeof ErrorResponse>;
 export type Health = z.infer<typeof Health>;
+
+/* The optional file field with the song, MP3 or Ogg. It loops to fill
+ * the video and fades out at the end. */
+export const MUSIC_FIELD = "music";
+/* Here, not in limits.ts, so Shotlify can refuse a big song before
+ * uploading it. A five-minute MP3 at the highest common bitrate is
+ * ~12 MB. */
+export const MAX_MUSIC_BYTES = 25 * 1024 * 1024;
 
 /* Multipart field names: one file per frame, its position in the name,
  * so order never depends on how parts arrive. frame-000, frame-001, … */

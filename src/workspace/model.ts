@@ -1,5 +1,8 @@
+import { MAX_MUSIC_BYTES } from "../render/contract";
 import { formatTime } from "./time";
-import { type Frame, type FrameSource, type Video } from "./types";
+import {
+  type Frame, type FrameSource, type Song, type Video,
+} from "./types";
 
 /* A random id. crypto.randomUUID only exists in secure contexts (https or
  * localhost), so opening the dev server from a phone over http://<LAN IP>
@@ -38,6 +41,20 @@ export const frameAlt = (source: FrameSource, position: number): string =>
 export const createVideo = (src: string, name: string): Video => {
   requireSrc(src, "createVideo");
   return { id: makeId(), src, name };
+};
+
+export const songTooBigMessage = (name: string): string =>
+  `Couldn't add ${name}: the file is too big. Try a shorter song.`;
+
+/* Checked when the song is added: after the upload, the API would answer
+ * music_too_large, and trying again would send the same song. */
+export const requireSongSize = (file: Blob, name: string): void => {
+  if (file.size > MAX_MUSIC_BYTES) throw new Error(songTooBigMessage(name));
+};
+
+export const createSong = (file: Blob, src: string, name: string): Song => {
+  requireSrc(src, "createSong");
+  return { id: makeId(), file, src, name };
 };
 
 /* Where focus goes after an item is removed: the item that slides into
@@ -118,3 +135,7 @@ export const videoRemovedMessage = (
     ? `Video removed. Now showing ${next.name}.`
     : `Video removed. ${left} left.`;
 };
+
+/* Only the picked song can be removed, and the pick falls back to no
+ * music (state.ts), so there's one thing to say. */
+export const songRemovedMessage = (): string => "Song removed. No music.";

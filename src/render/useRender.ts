@@ -20,7 +20,7 @@ export const sameView = (before: RenderState, after: RenderState): boolean =>
 export type RenderControls = {
   state: RenderState;
   available: boolean;
-  create: (frames: readonly Blob[]) => void;
+  create: (frames: readonly Blob[], music?: Blob | null) => void;
   retry: () => void;
   edit: () => void;
   downloaded: () => void;
@@ -51,9 +51,12 @@ export const useRender = (
     };
   }, [origin, makeClient]);
 
-  const create = useCallback((frames: readonly Blob[]) => {
-    client.current?.start(frames);
-  }, []);
+  const create = useCallback(
+    (frames: readonly Blob[], music: Blob | null = null) => {
+      client.current?.start(frames, music);
+    },
+    [],
+  );
   const retry = useCallback(() => {
     client.current?.retry();
   }, []);

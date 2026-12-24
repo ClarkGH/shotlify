@@ -12,10 +12,12 @@ import {
   type createRenderClient,
   type RenderState,
 } from "../render/client";
+import { MAX_MUSIC_BYTES } from "../render/contract";
 import { RENDER_COPY } from "../render/copy";
 import { stubImagePipeline } from "../test/imagePipeline";
 import { stubObjectUrls } from "../test/objectUrls";
 import { AnnounceProvider, REANNOUNCE_DELAY_MS } from "./announce";
+import { songTooBigMessage } from "./model";
 import Workspace, { TAGLINE, type WorkspaceProps } from "./Workspace";
 
 const ORIGIN = "http://localhost:4000";
@@ -76,6 +78,14 @@ const spoken = async () => {
   );
   return screen.getByRole("status").textContent;
 };
+
+/* The fake's start is typed with no arguments; read them as the real
+ * client's. */
+const startCall = (client: { start: { mock: { calls: unknown[][] } } }) =>
+  (client.start.mock.calls[0] ?? []) as [readonly Blob[], Blob | null];
+
+const videoSelect = () =>
+  screen.getByRole<HTMLSelectElement>("combobox", { name: "Video" });
 
 const createButton = () =>
   screen.getByRole("button", { name: "Create slideshow" });
@@ -142,10 +152,10 @@ describe("Workspace page", () => {
       expect(document.querySelector("video")?.getAttribute("aria-label"))
         .toBe("ceremony.webm");
     });
-    expect(
-      screen.getByRole("button", { name: "ceremony.webm" })
-        .getAttribute("aria-current"),
-    ).toBe("true");
+    expect(videoSelect().value).toBe(
+      screen.getByRole<HTMLOptionElement>("option", { name: "ceremony.webm" })
+        .value,
+    );
   });
 
   it("plays videos from blob: URLs, not file reads", async () => {
@@ -164,8 +174,8 @@ describe("Workspace page", () => {
 
     pick("Add video", [clip("good.webm"), clip("empty.webm", "")]);
 
-    await screen.findByRole("button", { name: "good.webm" });
-    expect(screen.queryByRole("button", { name: "empty.webm" })).toBeNull();
+    await screen.findByRole("option", { name: "good.webm" });
+    expect(screen.queryByRole("option", { name: "empty.webm" })).toBeNull();
     expect(await spoken()).toBe(
       "Couldn't read empty.webm: the file is empty",
     );
@@ -174,7 +184,7 @@ describe("Workspace page", () => {
   it("releases a removed video's URL and keeps the others", async () => {
     renderPage();
     pick("Add video", [clip("ceremony.webm"), clip("toasts.webm")]);
-    await screen.findByRole("button", { name: "toasts.webm" });
+    await screen.findByRole("option", { name: "toasts.webm" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove video ceremony.webm" }),
@@ -191,9 +201,10 @@ describe("Workspace page", () => {
   it("switches the viewer when another video is picked", async () => {
     renderPage();
     pick("Add video", [clip("ceremony.webm"), clip("toasts.webm")]);
-    await screen.findByRole("button", { name: "toasts.webm" });
+    const toasts = await screen.findByRole<HTMLOptionElement>("option",
+      { name: "toasts.webm" });
 
-    fireEvent.click(screen.getByRole("button", { name: "toasts.webm" }));
+    fireEvent.change(videoSelect(), { target: { value: toasts.value } });
 
     expect(document.querySelector("video")?.getAttribute("aria-label"))
       .toBe("toasts.webm");
@@ -202,7 +213,7 @@ describe("Workspace page", () => {
   it("shows the next video when the one on screen is removed", async () => {
     renderPage();
     pick("Add video", [clip("ceremony.webm"), clip("toasts.webm")]);
-    await screen.findByRole("button", { name: "toasts.webm" });
+    await screen.findByRole("option", { name: "toasts.webm" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove video ceremony.webm" }),
@@ -349,10 +360,49 @@ describe("Workspace render flow", () => {
     fireEvent.click(createButton());
 
     expect(client.start).toHaveBeenCalledTimes(1);
-    const sent = (client.start.mock.calls[0] as unknown as
-      [readonly Blob[]])[0];
+    const [sent] = startCall(client);
     expect(sent).toHaveLength(2);
     expect(sent.every((blob) => blob instanceof Blob)).toBe(true);
+    expect(startCall(client)[1]).toBeNull();
+  });
+
+  it("sends the picked song's file with the frames", async () => {
+    const { client } = await withFrames();
+    const song = new File(["OggS"], "lullaby.ogg", { type: "audio/ogg" });
+    pick("Add music", [song]);
+    await screen.findByLabelText("Preview lullaby.ogg");
+
+    fireEvent.click(createButton());
+
+    expect(startCall(client)[1]).toBe(song);
+  });
+
+  it("announces a song that's too big and never adds it", async () => {
+    const { client } = await withFrames();
+    const song = new File(["x"], "long.mp3", { type: "audio/mpeg" });
+    Object.defineProperty(song, "size", { value: MAX_MUSIC_BYTES + 1 });
+    const urlsBefore = urls.create.mock.calls.length;
+
+    pick("Add music", [song]);
+
+    expect(await spoken()).toBe(songTooBigMessage("long.mp3"));
+    expect(screen.queryByLabelText("Preview long.mp3")).toBeNull();
+    expect(urls.create.mock.calls).toHaveLength(urlsBefore);
+    fireEvent.click(createButton());
+    expect(startCall(client)[1]).toBeNull();
+  });
+
+  it("sends no song once No music is picked again", async () => {
+    const { client } = await withFrames();
+    pick("Add music", [new File(["OggS"], "a.ogg", { type: "audio/ogg" })]);
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Music" }),
+      { target: { value: "" } },
+    );
+
+    fireEvent.click(createButton());
+
+    expect(startCall(client)[1]).toBeNull();
   });
 
   it("shows upload progress, blocks Create, and announces the stage once",

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MAX_MUSIC_BYTES } from "../render/contract";
 import { stubObjectUrls } from "../test/objectUrls";
 import {
   createFrame,
@@ -8,6 +9,8 @@ import {
   moveItem,
   neighborAfterRemove,
   releasedUrls,
+  requireSongSize,
+  songTooBigMessage,
   videoRemovedMessage,
 } from "./model";
 
@@ -97,6 +100,24 @@ describe("createVideo", () => {
 
   it("refuses a blank src", () => {
     expect(() => createVideo("", "beach.mp4")).toThrow(/non-empty src/);
+  });
+});
+
+describe("requireSongSize", () => {
+  const sized = (bytes: number) => {
+    const blob = new Blob(["x"]);
+    Object.defineProperty(blob, "size", { value: bytes });
+    return blob;
+  };
+
+  it("takes a song right at the API's limit", () => {
+    expect(() => requireSongSize(sized(MAX_MUSIC_BYTES), "a.mp3"))
+      .not.toThrow();
+  });
+
+  it("refuses one byte over, naming the file", () => {
+    expect(() => requireSongSize(sized(MAX_MUSIC_BYTES + 1), "long.mp3"))
+      .toThrow(songTooBigMessage("long.mp3"));
   });
 });
 

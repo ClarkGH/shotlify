@@ -77,10 +77,21 @@ describe("useRender", () => {
     result.current.downloaded();
 
     const client = made[0]?.client;
-    expect(client?.start).toHaveBeenCalledWith(frames);
+    expect(client?.start).toHaveBeenCalledWith(frames, null);
     expect(client?.retry).toHaveBeenCalledTimes(1);
     expect(client?.reset).toHaveBeenCalledTimes(1);
     expect(client?.forget).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the song along with the frames", () => {
+    const { make, made } = factory();
+    const { result } = renderHook(() => useRender(ORIGIN, make));
+    const frames = [new Blob(["a"])];
+    const song = new Blob(["OggS"]);
+
+    result.current.create(frames, song);
+
+    expect(made[0]?.client.start).toHaveBeenCalledWith(frames, song);
   });
 
   it("follows the client's state", () => {

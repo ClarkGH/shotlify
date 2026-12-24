@@ -27,3 +27,13 @@ export type Video = {
   /* the file name, for labels like "Remove video beach.mp4" */
   name: string;
 };
+
+export type Song = {
+  id: string;
+  /* The file as picked, sent with the render; the API checks its bytes. */
+  file: Blob;
+  /* blob: URL for `file`, for <audio>; revoked when the song is removed */
+  src: string;
+  /* the file name, for labels like "Remove song lullaby.mp3" */
+  name: string;
+};

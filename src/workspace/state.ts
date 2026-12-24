@@ -1,5 +1,5 @@
 import { moveItem, neighborAfterRemove } from "./model";
-import { type Frame, type Video } from "./types";
+import { type Frame, type Song, type Video } from "./types";
 
 /* Everything the workspace page holds, and every way it changes. Pure:
  * no React, no files, no announcements, so each rule has a spec. A no-op
@@ -8,6 +8,9 @@ export type WorkspaceState = {
   videos: Video[];
   frames: Frame[];
   selectedVideoId: string | null;
+  songs: Song[];
+  /* null: no music. */
+  selectedSongId: string | null;
 };
 
 export type WorkspaceAction =
@@ -17,12 +20,18 @@ export type WorkspaceAction =
   | { type: "framesAdded"; frames: Frame[] }
   | { type: "frameRemoved"; id: string }
   /* toIndex = where it ends up (0-based); clamped, see moveItem */
-  | { type: "frameMoved"; id: string; toIndex: number };
+  | { type: "frameMoved"; id: string; toIndex: number }
+  | { type: "songsAdded"; songs: Song[] }
+  /* null picks "No music" */
+  | { type: "songSelected"; id: string | null }
+  | { type: "songRemoved"; id: string };
 
 export const emptyWorkspace: WorkspaceState = {
   videos: [],
   frames: [],
   selectedVideoId: null,
+  songs: [],
+  selectedSongId: null,
 };
 
 const has = (items: readonly { id: string }[], id: string) =>
@@ -79,6 +88,33 @@ export const workspaceReducer = (
       if (frames === state.frames) return state;
       return { ...state, frames: [...frames] };
     }
+
+    case "songsAdded": {
+      const [first] = action.songs;
+      if (!first) return state;
+      return {
+        ...state,
+        songs: [...state.songs, ...action.songs],
+        // Same rule as videos: pick a new song only if none is picked.
+        selectedSongId: state.selectedSongId ?? first.id,
+      };
+    }
+
+    case "songSelected":
+      if (action.id !== null && !has(state.songs, action.id)) return state;
+      if (state.selectedSongId === action.id) return state;
+      return { ...state, selectedSongId: action.id };
+
+    case "songRemoved":
+      if (!has(state.songs, action.id)) return state;
+      return {
+        ...state,
+        songs: state.songs.filter((song) => song.id !== action.id),
+        // Unlike the viewer, never swap in another song unasked.
+        selectedSongId: state.selectedSongId === action.id
+          ? null
+          : state.selectedSongId,
+      };
 
     default: {
       // A new action type that isn't handled fails to compile here.

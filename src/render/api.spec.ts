@@ -66,10 +66,11 @@ const frames = (count: number) =>
     (_, i) => new Blob([`jpeg ${i}`], { type: "image/jpeg" }),
   );
 
-const upload = (count = 2) => {
+const upload = (count = 2, music: Blob | null = null) => {
   const xhr = new FakeXhr();
   const onProgress = vi.fn();
-  const call = submitJob(ORIGIN, frames(count), onProgress, () => xhr);
+  const call = submitJob(ORIGIN, { frames: frames(count), music }, onProgress,
+    () => xhr);
   return { xhr, onProgress, ...call };
 };
 
@@ -85,6 +86,22 @@ describe("submitJob", () => {
       "frame-001",
       "frame-002",
     ]);
+  });
+
+  it("adds the song as one more part, after the frames", async () => {
+    const song = new Blob(["OggS"], { type: "audio/ogg" });
+    const { xhr } = upload(2, song);
+
+    expect([...(xhr.body?.keys() ?? [])])
+      .toEqual(["frame-000", "frame-001", "music"]);
+    const sent = xhr.body?.get("music");
+    expect(sent instanceof Blob ? await sent.text() : null).toBe("OggS");
+  });
+
+  it("sends no music part without a song", () => {
+    const { xhr } = upload(1);
+
+    expect(xhr.body?.has("music")).toBe(false);
   });
 
   it("gives up on an upload that never finishes", () => {

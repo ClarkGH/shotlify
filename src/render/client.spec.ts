@@ -111,8 +111,8 @@ describe("a render that works", () => {
       { kind: "rendering", id: ID },
       { kind: "done", id: ID, expiresAt: 99 },
     ]);
-    expect(t.submit).toHaveBeenCalledWith(ORIGIN, FRAMES,
-      expect.any(Function));
+    expect(t.submit).toHaveBeenCalledWith(ORIGIN,
+      { frames: FRAMES, music: null }, expect.any(Function));
   });
 
   it("saves the job id once the API accepts, and keeps it when done",
@@ -226,8 +226,21 @@ describe("a full queue", () => {
     expect(t.submit).toHaveBeenCalledTimes(1);
     await after(1);
     expect(t.submit).toHaveBeenCalledTimes(2);
-    expect(t.submit.mock.calls[1]?.[1]).toBe(FRAMES);
+    expect(t.submit.mock.calls[1]?.[1]).toEqual({ frames: FRAMES,
+      music: null });
     expect(t.client.state.kind).toBe("uploading");
+  });
+
+  it("sends the same song again on the automatic retry", async () => {
+    const t = setup();
+    const song = new Blob(["OggS"]);
+    t.client.start(FRAMES, song);
+    await t.finish(full(5));
+    await after(5_000);
+
+    expect(t.submit.mock.calls[0]?.[1]).toEqual({ frames: FRAMES,
+      music: song });
+    expect(t.submit.mock.calls[1]?.[1].music).toBe(song);
   });
 
   it("leaves a second full queue to the user", async () => {
